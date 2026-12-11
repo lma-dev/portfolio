@@ -11,26 +11,26 @@ const fabVariants = {
   visible: {
     scale: 1,
     opacity: 1,
-    transition: { type: "spring", stiffness: 260, damping: 20, delay: 1.5 },
+    transition: { type: "spring", stiffness: 260, damping: 22, delay: 0.8 },
   },
 };
 
 const windowVariants = {
   hidden: {
     opacity: 0,
-    scale: 0.85,
-    y: 20,
+    scale: 0.92,
+    y: 16,
   },
   visible: {
     opacity: 1,
     scale: 1,
     y: 0,
-    transition: { duration: 0.3, ease: [0.16, 1, 0.3, 1] },
+    transition: { duration: 0.25, ease: [0.16, 1, 0.3, 1] },
   },
   exit: {
     opacity: 0,
-    scale: 0.85,
-    y: 20,
+    scale: 0.94,
+    y: 12,
     transition: { duration: 0.15 },
   },
 };
@@ -47,17 +47,26 @@ const ChatBot = () => {
 
   const handleOpen = useCallback(() => setIsOpen(true), []);
 
+  const handleClose = useCallback(() => {
+    setIsOpen(false);
+    setMessages(initialMessages);
+    setAskedIds(new Set());
+    setIsTyping(false);
+  }, []);
+
   useEffect(() => {
     window.addEventListener("open-chatbot", handleOpen);
     return () => window.removeEventListener("open-chatbot", handleOpen);
   }, [handleOpen]);
 
-  const handleClose = () => {
-    setIsOpen(false);
-    setMessages(initialMessages);
-    setAskedIds(new Set());
-    setIsTyping(false);
-  };
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") handleClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen, handleClose]);
 
   const handleSelectQuestion = useCallback((qa: ChatQA) => {
     setMessages((prev) => [
@@ -73,14 +82,13 @@ const ChatBot = () => {
         ...prev,
         { id: `bot-${qa.id}`, text: qa.answer, sender: "bot" },
       ]);
-    }, 400);
+    }, 350);
   }, []);
 
   const availableQuestions = CHAT_QA.filter((qa) => !askedIds.has(qa.id));
 
   return (
     <>
-      {/* Chat Window */}
       <AnimatePresence>
         {isOpen && (
           <motion.div
@@ -88,7 +96,9 @@ const ChatBot = () => {
             initial="hidden"
             animate="visible"
             exit="exit"
-            className="fixed bottom-24 right-4 sm:right-6 z-50 w-[calc(100vw-2rem)] sm:w-96 h-[28rem] sm:h-[32rem] rounded-2xl bg-white shadow-2xl border border-gray-200 overflow-hidden"
+            role="dialog"
+            aria-label="Portfolio assistant chat"
+            className="fixed bottom-20 right-4 sm:right-6 z-40 h-[28rem] sm:h-[31rem] w-[calc(100vw-2rem)] sm:w-96 overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-[0_20px_50px_rgba(0,0,0,0.12)]"
             style={{ transformOrigin: "bottom right" }}
           >
             <ChatWindow
@@ -102,18 +112,19 @@ const ChatBot = () => {
         )}
       </AnimatePresence>
 
-      {/* FAB */}
       <motion.button
+        type="button"
         variants={fabVariants}
         initial="hidden"
         animate="visible"
         whileHover={{ scale: 1.1 }}
         whileTap={{ scale: 0.9 }}
         onClick={isOpen ? handleClose : handleOpen}
-        className="fixed bottom-6 right-4 sm:right-6 z-50 w-14 h-14 rounded-full bg-gradient-to-r from-purple-500 via-pink-500 to-red-400 text-white shadow-lg hover:shadow-xl flex items-center justify-center cursor-pointer"
-        aria-label={isOpen ? "Close chat" : "Open chat"}
+        className="fixed bottom-5 right-4 sm:right-6 z-40 flex h-13 w-13 items-center justify-center rounded-full bg-gradient-to-r from-purple-500 via-pink-500 to-red-400 p-3.5 text-white shadow-lg transition-shadow hover:shadow-xl cursor-pointer"
+        aria-label={isOpen ? "Close portfolio assistant" : "Open portfolio assistant"}
+        aria-expanded={isOpen}
       >
-        <BsChatDotsFill size={24} />
+        <BsChatDotsFill size={22} aria-hidden="true" />
       </motion.button>
     </>
   );
