@@ -38,14 +38,19 @@ export const ChatWindow = ({
   return (
     <div className="flex flex-col h-full">
       {/* Header */}
-      <div className="bg-gradient-to-r from-purple-500 via-pink-500 to-red-400 text-white px-4 py-3 flex items-center justify-between rounded-t-2xl shrink-0">
-        <h3 className="font-semibold text-sm">Chat with me</h3>
+      <div className="flex shrink-0 items-center justify-between rounded-t-2xl bg-gradient-to-r from-purple-500 via-pink-500 to-red-400 px-4 py-3 text-white">
+        <div className="flex items-center gap-2">
+          <h3 className="text-sm font-semibold tracking-tight">
+            Chat with me
+          </h3>
+        </div>
         <button
+          type="button"
           onClick={onClose}
-          className="p-1 rounded-full hover:bg-white/20 transition-colors cursor-pointer"
+          className="rounded-full p-1 text-white/90 transition-colors hover:bg-white/20 hover:text-white cursor-pointer"
           aria-label="Close chat"
         >
-          <FiX size={18} />
+          <FiX size={17} aria-hidden="true" />
         </button>
       </div>
 

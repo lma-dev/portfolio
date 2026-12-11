@@ -1,29 +1,42 @@
-import { FaLinkedin } from "react-icons/fa";
-import { FaGithub } from "react-icons/fa";
+import { FaGithub, FaLinkedin } from "react-icons/fa";
 
 const Navbar = () => {
   return (
-    <div>
-      <nav className="mb-20 flex items-center justify-between py-6">
-        <div className="flex flex-shrink-0 items-center">
-          <div className="aside">
-            <div className="logo">
-              <a href="#">
-                <span>L</span>MA
-              </a>
-            </div>
-          </div>
-        </div>
-        <div className="m-8 flex items-center justify-center gap-4 text-2xl">
-          <a href="https://github.com/lma-dev">
-            <FaGithub />
+    <header className="w-full bg-white">
+      <nav
+        aria-label="Primary"
+        className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5 sm:px-8 lg:px-12"
+      >
+        <a
+          href="#top"
+          aria-label="Lwin Moe Aung — Home"
+          className="lma-logo transition-opacity duration-200 hover:opacity-75"
+        >
+          <span>L</span>MA
+        </a>
+
+        <div className="flex items-center gap-3">
+          <a
+            href="https://github.com/lma-dev"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="GitHub profile"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-neutral-200 bg-white text-black transition-all duration-200 hover:-translate-y-0.5 hover:border-black hover:shadow-sm"
+          >
+            <FaGithub size={18} aria-hidden="true" />
           </a>
-          <a href="https://www.linkedin.com/in/lwin-moe-aung-564a58222/">
-            <FaLinkedin />
+          <a
+            href="https://www.linkedin.com/in/lwin-moe-aung-564a58222/"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="LinkedIn profile"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-neutral-200 bg-white text-black transition-all duration-200 hover:-translate-y-0.5 hover:border-black hover:shadow-sm"
+          >
+            <FaLinkedin size={18} aria-hidden="true" />
           </a>
         </div>
       </nav>
-    </div>
+    </header>
   );
 };
 

@@ -1,28 +1,36 @@
-.aside .logo {
-  position: absolute;
-  top: 50px;
-  font-size: 30px;
-  text-transform: capitalize;
-}
-.aside .logo a {
-  color: var(--text-black-900);
-  font-weight: 700;
-  padding: 15px 20px;
-  font-size: 30px;
-  letter-spacing: 5px;
+.lma-logo {
+  display: inline-flex;
+  align-items: baseline;
   position: relative;
+  color: #000000;
+  font-weight: 700;
+  font-size: 1.35rem;
+  letter-spacing: 0.18em;
+  line-height: 1;
+  padding: 0.3rem 0.6rem 0.2rem 0.15rem;
+  text-decoration: none;
 }
-.aside .logo a span {
+
+.lma-logo span {
   font-family: "Clicker Script", cursive;
-  font-size: 40px;
+  font-size: 1.9rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  margin-right: 0.05rem;
 }
-.aside .logo a::after {
+
+.lma-logo::after {
   content: "";
   position: absolute;
-  width: 20px;
-  height: 20px;
-  border-top: 5px solid var(--skin-color);
-  border-right: 5px solid var(--skin-color);
+  width: 12px;
+  height: 12px;
+  border-top: 2px solid #000000;
+  border-right: 2px solid #000000;
   top: 0;
   right: 0;
+  transition: transform 0.2s ease;
+}
+
+.lma-logo:hover::after {
+  transform: translate(2px, -2px);
 }

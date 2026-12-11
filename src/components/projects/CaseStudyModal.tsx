@@ -1,206 +1,262 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import { FiX } from "react-icons/fi";
 import { FaExternalLinkAlt, FaGithub } from "react-icons/fa";
 import type { Project } from "../../types/project";
 import { PROJECT_CATEGORIES } from "../../types/project";
+import { useReducedMotion } from "../../hooks/useReducedMotion";
 
 interface CaseStudyModalProps {
-  project: Project;
+  project: Project | null;
   onClose: () => void;
 }
 
-const backdropVariants = {
-  hidden: { opacity: 0 },
-  visible: { opacity: 1 },
-  exit: { opacity: 0 },
-};
-
-const modalVariants = {
-  hidden: { opacity: 0, y: 40, scale: 0.95 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    scale: 1,
-    transition: { duration: 0.35, ease: [0.16, 1, 0.3, 1] },
-  },
-  exit: {
-    opacity: 0,
-    y: 20,
-    scale: 0.98,
-    transition: { duration: 0.2 },
-  },
-};
-
 export const CaseStudyModal = ({ project, onClose }: CaseStudyModalProps) => {
-  // Body scroll lock
+  const reducedMotion = useReducedMotion();
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  // Body scroll lock & focus management
   useEffect(() => {
+    if (!project) return;
+    const previouslyFocused = document.activeElement as HTMLElement | null;
     const originalOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    requestAnimationFrame(() => closeButtonRef.current?.focus());
+
     return () => {
       document.body.style.overflow = originalOverflow;
+      previouslyFocused?.focus?.();
     };
-  }, []);
+  }, [project]);
 
-  // Escape key handler
+  // Escape key (capture phase so modal always closes before underlying panels) and Tab focus trap
   useEffect(() => {
+    if (!project) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        onClose();
+        return;
+      }
+      if (e.key === "Tab" && dialogRef.current) {
+        const focusable = dialogRef.current.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])'
+        );
+        if (focusable.length === 0) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [onClose]);
+    window.addEventListener("keydown", handleKeyDown, true);
+    return () => window.removeEventListener("keydown", handleKeyDown, true);
+  }, [project, onClose]);
 
-  const { caseStudy } = project;
+  if (typeof document === "undefined") return null;
+
+  const caseStudy = project?.caseStudy;
 
   return createPortal(
-    <motion.div
-      variants={backdropVariants}
-      initial="hidden"
-      animate="visible"
-      exit="exit"
-      onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
-    >
-      <motion.div
-        variants={modalVariants}
-        initial="hidden"
-        animate="visible"
-        exit="exit"
-        onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-4xl max-h-[90vh] overflow-y-auto bg-white rounded-2xl shadow-2xl"
-        role="dialog"
-        aria-modal="true"
-        aria-label={`Case study: ${project.title}`}
-      >
-        {/* Close Button */}
-        <button
+    <AnimatePresence>
+      {project && (
+        <motion.div
+          key="case-study-backdrop"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: reducedMotion ? 0 : 0.18 }}
           onClick={onClose}
-          className="absolute top-4 right-4 z-10 p-2 rounded-full bg-white/80 backdrop-blur-sm text-gray-500 hover:text-gray-800 hover:bg-white transition-colors duration-200 shadow-sm cursor-pointer"
-          aria-label="Close modal"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-[2px] p-4 sm:p-6"
         >
-          <FiX size={20} />
-        </button>
-
-        {/* Content */}
-        <div className="p-6 lg:p-10">
-          {/* Header */}
-          <div className="flex items-center gap-3 mb-3">
-            <span className="text-xs font-medium uppercase tracking-wider text-purple-600">
-              {PROJECT_CATEGORIES[project.category]}
-            </span>
-            <span className="text-xs text-gray-400">{project.year}</span>
-          </div>
-          <h2 className="text-3xl font-bold text-gray-800 mb-1">
-            {project.title}
-          </h2>
-          {project.role && (
-            <p className="text-sm text-gray-500 mb-4">{project.role}</p>
-          )}
-
-          {/* Full Description */}
-          <p className="text-gray-600 leading-relaxed mb-8">
-            {project.fullDescription || project.description}
-          </p>
-
-          {/* Case Study Sections */}
-          {caseStudy && (
-            <div className="space-y-6 mb-8">
-              <div>
-                <h4 className="text-lg font-semibold text-gray-800 mb-2">
-                  The Challenge
-                </h4>
-                <p className="text-gray-600 leading-relaxed">
-                  {caseStudy.problem}
-                </p>
+          <motion.div
+            ref={dialogRef}
+            initial={
+              reducedMotion ? { opacity: 1 } : { opacity: 0, y: 20, scale: 0.98 }
+            }
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={
+              reducedMotion ? { opacity: 0 } : { opacity: 0, y: 10, scale: 0.99 }
+            }
+            transition={{
+              duration: reducedMotion ? 0 : 0.22,
+              ease: [0.16, 1, 0.3, 1],
+            }}
+            onClick={(e) => e.stopPropagation()}
+            className="relative max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-neutral-200 bg-white shadow-2xl"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="case-study-title"
+          >
+            {/* Sticky Top Bar */}
+            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-neutral-100 bg-white/95 px-6 py-4 backdrop-blur-sm sm:px-8">
+              <div className="flex items-center gap-2.5 text-xs text-neutral-500">
+                <span className="bg-gradient-to-r from-purple-500 via-pink-500 to-red-400 bg-clip-text font-semibold uppercase tracking-wider text-transparent">
+                  {PROJECT_CATEGORIES[project.category]}
+                </span>
+                <span aria-hidden="true">·</span>
+                <span className="font-mono">{project.year}</span>
+                {project.role && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span>{project.role}</span>
+                  </>
+                )}
               </div>
-              <div>
-                <h4 className="text-lg font-semibold text-gray-800 mb-2">
-                  The Solution
-                </h4>
-                <p className="text-gray-600 leading-relaxed">
-                  {caseStudy.solution}
-                </p>
-              </div>
-              <div>
-                <h4 className="text-lg font-semibold text-gray-800 mb-2">
-                  Key Results
-                </h4>
-                <p className="text-gray-600 leading-relaxed">
-                  {caseStudy.results}
-                </p>
+              <button
+                ref={closeButtonRef}
+                type="button"
+                onClick={onClose}
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-neutral-200 bg-white text-neutral-600 transition-colors hover:border-black hover:text-black cursor-pointer"
+                aria-label="Close case study"
+              >
+                <FiX size={16} aria-hidden="true" />
+              </button>
+            </div>
+
+            {/* Body */}
+            <div className="p-6 sm:p-8 lg:p-10">
+              <h2
+                id="case-study-title"
+                className="text-xl font-light tracking-tight text-black sm:text-2xl"
+              >
+                {project.title}
+              </h2>
+
+              <p className="mt-3.5 text-sm font-light leading-relaxed tracking-tight text-neutral-700">
+                {project.fullDescription || project.description}
+              </p>
+
+              {/* Verified Existing Project Screenshot */}
+              {(project.imageWebp || project.image) && (
+                <div className="mt-7 overflow-hidden rounded-xl border border-neutral-200 bg-neutral-50">
+                  <picture>
+                    {project.imageWebp && (
+                      <source srcSet={project.imageWebp} type="image/webp" />
+                    )}
+                    <img
+                      src={project.image || project.imageWebp}
+                      alt={`${project.title} interface screenshot`}
+                      loading="lazy"
+                      className="w-full object-cover"
+                    />
+                  </picture>
+                </div>
+              )}
+
+              {/* Editorial Case Study Breakdown */}
+              {caseStudy && (
+                <div className="mt-8 space-y-6 border-t border-neutral-200 pt-8">
+                  <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+                    <div>
+                      <h3 className="text-xs font-semibold uppercase tracking-[0.16em] text-neutral-500">
+                        The Challenge
+                      </h3>
+                      <p className="mt-2 text-sm leading-relaxed text-neutral-700">
+                        {caseStudy.problem}
+                      </p>
+                    </div>
+
+                    <div>
+                      <h3 className="text-xs font-semibold uppercase tracking-[0.16em] text-neutral-500">
+                        The Solution
+                      </h3>
+                      <p className="mt-2 text-sm leading-relaxed text-neutral-700">
+                        {caseStudy.solution}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="rounded-xl border border-neutral-200 bg-white p-5">
+                    <h3 className="text-xs font-semibold uppercase tracking-[0.16em] text-neutral-500">
+                      Key Results
+                    </h3>
+                    <p className="mt-2 text-sm leading-relaxed text-neutral-800">
+                      {caseStudy.results}
+                    </p>
+                  </div>
+
+                  {caseStudy.highlights && caseStudy.highlights.length > 0 && (
+                    <div>
+                      <h3 className="text-xs font-semibold uppercase tracking-[0.16em] text-neutral-500">
+                        Highlights
+                      </h3>
+                      <ul className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                        {caseStudy.highlights.map((highlight) => (
+                          <li
+                            key={highlight}
+                            className="flex items-start gap-2.5 text-sm text-neutral-700"
+                          >
+                            <span
+                              aria-hidden="true"
+                              className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-purple-500"
+                            />
+                            <span>{highlight}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Tech Stack */}
+              <div className="mt-8 border-t border-neutral-200 pt-7">
+                <h3 className="text-xs font-semibold uppercase tracking-[0.16em] text-neutral-500">
+                  Technologies
+                </h3>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {project.technologies.map((tech) => (
+                    <span
+                      key={tech}
+                      className="rounded-md border border-neutral-200 bg-white px-2.5 py-1 text-xs font-medium text-neutral-800"
+                    >
+                      {tech}
+                    </span>
+                  ))}
+                </div>
               </div>
 
-              {/* Highlights */}
-              {caseStudy.highlights && caseStudy.highlights.length > 0 && (
-                <div>
-                  <h4 className="text-lg font-semibold text-gray-800 mb-3">
-                    Highlights
-                  </h4>
-                  <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    {caseStudy.highlights.map((highlight) => (
-                      <li
-                        key={highlight}
-                        className="flex items-center gap-2 text-gray-600"
-                      >
-                        <span className="w-1.5 h-1.5 rounded-full bg-purple-500 shrink-0" />
-                        {highlight}
-                      </li>
-                    ))}
-                  </ul>
+              {/* Links */}
+              {(project.liveUrl || project.githubUrl) && (
+                <div className="mt-8 flex flex-wrap items-center gap-3 border-t border-neutral-200 pt-6">
+                  {project.liveUrl && (
+                    <a
+                      href={project.liveUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-purple-500 via-pink-500 to-red-400 px-5 py-2.5 text-xs font-medium text-white shadow-md transition-all duration-200 hover:from-purple-600 hover:via-pink-600 hover:to-red-500 hover:shadow-lg"
+                    >
+                      <FaExternalLinkAlt size={11} aria-hidden="true" />
+                      <span>Visit Live Site</span>
+                    </a>
+                  )}
+                  {project.githubUrl && (
+                    <a
+                      href={project.githubUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 rounded-full border border-neutral-300 bg-white px-5 py-2.5 text-xs font-medium text-black transition-colors hover:border-black"
+                    >
+                      <FaGithub size={14} aria-hidden="true" />
+                      <span>View Source Code</span>
+                    </a>
+                  )}
                 </div>
               )}
             </div>
-          )}
-
-          {/* Tech Stack */}
-          <div className="mb-8">
-            <h4 className="text-lg font-semibold text-gray-800 mb-3">
-              Tech Stack
-            </h4>
-            <div className="flex flex-wrap gap-2">
-              {project.technologies.map((tech) => (
-                <span
-                  key={tech}
-                  className="rounded-full px-3 py-1 text-sm font-medium bg-purple-50 text-purple-700 border border-purple-100"
-                >
-                  {tech}
-                </span>
-              ))}
-            </div>
-          </div>
-
-          {/* Links */}
-          {(project.liveUrl || project.githubUrl) && (
-            <div className="flex items-center gap-3 pt-4 border-t border-gray-100">
-              {project.liveUrl && (
-                <a
-                  href={project.liveUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 bg-gradient-to-r from-purple-500 via-pink-500 to-red-400 text-white font-medium py-2.5 px-5 rounded-lg text-sm hover:from-purple-600 hover:via-pink-600 hover:to-red-500 transition-all duration-200 shadow-md hover:shadow-lg"
-                >
-                  <FaExternalLinkAlt size={12} />
-                  Visit Live Site
-                </a>
-              )}
-              {project.githubUrl && (
-                <a
-                  href={project.githubUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 border border-gray-300 text-gray-600 hover:border-gray-400 hover:text-gray-800 font-medium py-2.5 px-5 rounded-lg text-sm transition-colors duration-200"
-                >
-                  <FaGithub size={14} />
-                  View Source Code
-                </a>
-              )}
-            </div>
-          )}
-        </div>
-      </motion.div>
-    </motion.div>,
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>,
     document.body
   );
 };

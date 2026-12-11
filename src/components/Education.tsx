@@ -1,42 +1,32 @@
-import { motion } from "framer-motion";
+import { FiBookOpen } from "react-icons/fi";
 import { EDUCATION } from "../constants";
 
-export const Education = () => {
-  return (
-    <div className="border-b border-gray-300 pb-4">
-      <motion.h2
-        whileInView={{ opacity: 1, y: 0 }}
-        initial={{ opacity: 0, y: -100 }}
-        transition={{ duration: 0.5 }}
-        className="text-4xl my-20 text-center text-gray-800"
-      >
+export const Education = () => (
+  <section aria-labelledby="education-heading"
+    className="min-w-0 overflow-hidden rounded-2xl border border-neutral-200 bg-white">
+    <header className="flex items-center gap-3 border-b border-neutral-200 px-4 py-4 sm:px-6">
+      <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-indigo-50 text-indigo-700">
+        <FiBookOpen size={17} aria-hidden="true" />
+      </span>
+      <h3 id="education-heading" className="text-base font-semibold tracking-tight text-neutral-900">
         Education
-      </motion.h2>
-      <div>
-        {EDUCATION.map((edu, index) => (
-          <div className="mb-8 flex flex-wrap lg:justify-center" key={index}>
-            <motion.div
-              whileInView={{ opacity: 1, x: 0 }}
-              initial={{ opacity: 0, x: -100 }}
-              transition={{ duration: 1 }}
-              className="w-full lg:w-1/4"
-            >
-              <p className="mb-2 text-sm text-gray-600">{edu.year}</p>
-            </motion.div>
-            <motion.div
-              whileInView={{ opacity: 1, x: 0 }}
-              initial={{ opacity: 0, x: 100 }}
-              transition={{ duration: 1 }}
-              className="w-full max-w-xl lg:w-3/4"
-            >
-              <h6 className="mb-2 font-semibold text-gray-800">
-                {edu.institution}
-              </h6>
-              <p className="text-gray-600">{edu.degree}</p>
-            </motion.div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-};
+      </h3>
+    </header>
+
+    <ul className="divide-y divide-neutral-100 px-4 sm:px-6">
+      {EDUCATION.map((education) => (
+        <li key={`${education.year}-${education.institution}`} className="py-5">
+          <p className="mb-2 inline-flex rounded-md bg-neutral-100 px-2 py-1 font-mono text-xs font-medium text-neutral-700">
+            {education.year}
+          </p>
+          <h4 className="text-sm font-semibold leading-snug text-neutral-900 sm:text-base">
+            {education.degree}
+          </h4>
+          <p className="mt-1.5 text-sm leading-relaxed text-neutral-600">
+            {education.institution}
+          </p>
+        </li>
+      ))}
+    </ul>
+  </section>
+);

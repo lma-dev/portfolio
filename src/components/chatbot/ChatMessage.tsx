@@ -27,10 +27,10 @@ export const ChatMessage = ({ text, sender }: ChatMessageProps) => {
     >
       <div
         className={cn(
-          "max-w-[85%] px-4 py-2.5 text-sm whitespace-pre-line",
+          "max-w-[85%] whitespace-pre-line px-3.5 py-2.5 text-xs leading-relaxed sm:text-sm",
           isBot
-            ? "bg-gray-100 text-gray-700 rounded-2xl rounded-tl-sm"
-            : "bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-2xl rounded-tr-sm"
+            ? "rounded-2xl rounded-tl-sm bg-gray-100 text-gray-700"
+            : "rounded-2xl rounded-tr-sm bg-gradient-to-r from-purple-500 to-pink-500 text-white"
         )}
       >
         {text}
